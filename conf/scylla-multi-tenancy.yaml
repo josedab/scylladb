@@ -1,0 +1,216 @@
+# Scylla Multi-Tenancy Configuration
+# Copyright (C) 2024-present ScyllaDB
+#
+# SPDX-License-Identifier: (LicenseRef-ScyllaDB-Source-Available-1.0 and Apache-2.0)
+
+#######################################
+# Multi-Tenancy and Resource Isolation
+#######################################
+
+# Enable multi-tenancy features
+# When enabled, ScyllaDB will enforce per-tenant resource quotas and isolation
+# Default: false
+multi_tenancy_enabled: false
+
+# Default tier for tenants without explicit tier assignment
+# This tier's quotas will be used when a tenant is created without specifying a tier
+# Default: standard
+multi_tenancy_default_tier: standard
+
+# Tenant tier definitions
+# Each tier defines resource quotas and priorities for tenants
+multi_tenancy_tiers:
+  # Free tier - minimal resources for trial/development
+  free:
+    cpu_shares: 50
+    memory_mb: 512
+    storage_gb: 5
+    read_iops: 100
+    write_iops: 100
+    read_bandwidth_mb_per_sec: 5
+    write_bandwidth_mb_per_sec: 5
+    max_connections: 10
+    max_concurrent_queries: 10
+    query_timeout_ms: 10000
+    priority: 1
+
+  # Standard tier - production workloads
+  standard:
+    cpu_shares: 100
+    memory_mb: 2048
+    storage_gb: 50
+    read_iops: 1000
+    write_iops: 1000
+    read_bandwidth_mb_per_sec: 50
+    write_bandwidth_mb_per_sec: 50
+    max_connections: 100
+    max_concurrent_queries: 50
+    query_timeout_ms: 30000
+    priority: 5
+
+  # Premium tier - high-performance workloads
+  premium:
+    cpu_shares: 500
+    memory_mb: 16384
+    storage_gb: 500
+    read_iops: 10000
+    write_iops: 10000
+    read_bandwidth_mb_per_sec: 500
+    write_bandwidth_mb_per_sec: 500
+    max_connections: 1000
+    max_concurrent_queries: 200
+    query_timeout_ms: 60000
+    priority: 8
+
+  # Enterprise tier - mission-critical workloads
+  enterprise:
+    cpu_shares: 2000
+    memory_mb: 65536
+    storage_gb: 5000
+    read_iops: 100000
+    write_iops: 100000
+    read_bandwidth_mb_per_sec: 2000
+    write_bandwidth_mb_per_sec: 2000
+    max_connections: 10000
+    max_concurrent_queries: 1000
+    query_timeout_ms: 120000
+    priority: 10
+
+# Metering configuration
+multi_tenancy_metering:
+  # Enable usage metering and tracking
+  enabled: true
+
+  # Interval for collecting usage metrics (seconds)
+  collection_interval_seconds: 60
+
+  # Interval for aggregating metrics into hourly buckets (hours)
+  aggregation_interval_hours: 1
+
+  # Retention period for usage history (days)
+  retention_days: 90
+
+# Billing configuration
+multi_tenancy_billing:
+  # Enable billing calculations
+  enabled: false
+
+  # Pricing model (cost per resource unit)
+  pricing:
+    cpu_cost_per_core_hour: 0.05
+    memory_cost_per_gb_hour: 0.01
+    storage_cost_per_gb_month: 0.10
+    read_cost_per_million: 0.001
+    write_cost_per_million: 0.002
+    network_cost_per_gb: 0.01
+
+  # Export format for billing data
+  # Options: json, csv, parquet
+  export_format: json
+
+  # Path for exporting billing data
+  export_path: /var/lib/scylla/billing/
+
+  # Export interval (hours)
+  export_interval_hours: 24
+
+# Isolation configuration
+multi_tenancy_isolation:
+  # CPU isolation via scheduling groups
+  # When enabled, each tenant gets a dedicated scheduling group
+  cpu_isolation_enabled: true
+
+  # Memory isolation
+  # When enabled, each tenant gets a dedicated memory pool with hard limits
+  memory_isolation_enabled: true
+
+  # I/O isolation via rate limiting
+  # When enabled, I/O operations are throttled per tenant
+  io_isolation_enabled: true
+
+  # Storage isolation
+  # When enabled, storage quotas are enforced per tenant
+  storage_isolation_enabled: true
+
+  # Compaction isolation
+  # When enabled, compaction tasks are scheduled separately per tenant
+  compaction_isolation_enabled: true
+
+  # Maximum number of concurrent compactions per tenant
+  max_concurrent_compactions_per_tenant: 2
+
+# Enforcement configuration
+multi_tenancy_enforcement:
+  # Action to take when quota is exceeded
+  # Options: reject, throttle, warn
+  quota_exceeded_action: reject
+
+  # Grace period before enforcing quota violations (seconds)
+  # Allows temporary bursts above quota
+  grace_period_seconds: 30
+
+  # Enable automatic tenant suspension when quota consistently exceeded
+  auto_suspend_enabled: false
+
+  # Number of consecutive quota violations before suspension
+  suspension_threshold: 10
+
+# Monitoring configuration
+multi_tenancy_monitoring:
+  # Enable per-tenant metrics collection
+  metrics_enabled: true
+
+  # Publish tenant metrics to Prometheus
+  prometheus_enabled: true
+
+  # Metrics update interval (seconds)
+  metrics_interval_seconds: 10
+
+  # Log quota violations
+  log_quota_violations: true
+
+  # Log level for multi-tenancy events
+  # Options: trace, debug, info, warn, error
+  log_level: info
+
+# Authentication integration
+multi_tenancy_auth:
+  # Automatically extract tenant ID from username
+  # Format: <tenant_id>:<username> or <username>@<tenant_id>
+  # Examples: "acme-corp:alice" or "alice@acme-corp"
+  extract_tenant_from_username: true
+
+  # Tenant ID extraction pattern (regex)
+  # Default pattern: "^([^:@]+)[:@](.+)$" (tenant:user or user@tenant)
+  tenant_extraction_pattern: "^([^:@]+)[:@](.+)$"
+
+  # Tenant ID position in the pattern (1 or 2)
+  # 1 = tenant comes first (tenant:user)
+  # 2 = tenant comes second (user@tenant)
+  tenant_position: 1
+
+  # Allow anonymous tenants (no tenant ID required)
+  allow_anonymous: false
+
+  # Default tenant for anonymous connections
+  anonymous_tenant_id: "default"
+
+# Advanced settings
+multi_tenancy_advanced:
+  # Enable tenant data encryption at rest
+  # Requires per-tenant encryption keys
+  per_tenant_encryption: false
+
+  # Enable tenant network isolation
+  # Requires network namespace support
+  network_isolation: false
+
+  # Enable strict tenant isolation
+  # Prevents any cross-tenant operations
+  strict_isolation: false
+
+  # Cache tenant metadata locally (per shard)
+  cache_tenant_metadata: true
+
+  # Tenant metadata cache TTL (seconds)
+  metadata_cache_ttl_seconds: 300
