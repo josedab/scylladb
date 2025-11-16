@@ -1,0 +1,109 @@
+apiVersion: scylla.scylladb.com/v1
+kind: ScyllaCluster
+metadata:
+  name: production-cluster
+  namespace: scylla
+spec:
+  version: "5.2.0"
+
+  # Datacenter configuration
+  datacenter:
+    name: us-east-1
+    racks:
+      - name: rack-a
+        members: 3
+        storage:
+          capacity: 1Ti
+          storageClassName: fast-ssd
+        resources:
+          requests:
+            cpu: "16"
+            memory: "64Gi"
+          limits:
+            cpu: "16"
+            memory: "64Gi"
+
+  # Replication factor
+  replicationFactor: 3
+
+  # Auto-scaling configuration (NEW)
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 12
+
+    # Scale up policies
+    scaleUp:
+      stabilizationWindowSeconds: 300  # Wait 5min before scaling up
+      policies:
+        - type: Percent
+          value: 50  # Increase by 50% at a time
+          periodSeconds: 60
+        - type: Pods
+          value: 2   # Or add 2 pods at a time (whichever is larger)
+          periodSeconds: 60
+
+    # Scale down policies (more conservative)
+    scaleDown:
+      stabilizationWindowSeconds: 900  # Wait 15min before scaling down
+      policies:
+        - type: Pods
+          value: 1   # Remove 1 pod at a time
+          periodSeconds: 300
+
+    # Metrics-based triggers
+    metrics:
+      - type: Resource
+        resource:
+          name: cpu
+          target:
+            type: Utilization
+            averageUtilization: 70  # Scale when CPU >70%
+
+      - type: External
+        external:
+          metric:
+            name: scylla_database_total_reads
+          target:
+            type: AverageValue
+            averageValue: "100k"  # Scale when >100K reads/sec/node
+
+      - type: External
+        external:
+          metric:
+            name: scylla_storage_proxy_coordinator_read_latency_p99
+          target:
+            type: Value
+            value: "10"  # Scale when P99 latency >10ms
+
+  # Spot instance configuration (NEW)
+  spotInstances:
+    enabled: true
+    terminationGracePeriodSeconds: 120
+    fallbackToOnDemand: true
+
+  # Pod disruption budget (NEW)
+  podDisruptionBudget:
+    maxUnavailable: 1
+
+  # Observability (NEW)
+  observability:
+    prometheus:
+      enabled: true
+      serviceMonitor: true
+    grafana:
+      enabled: true
+      dashboards: true
+
+  # Upgrade configuration (NEW)
+  upgradePolicy:
+    mode: Rolling
+    autoApprove: false  # Require manual approval
+    podUpdateStrategy:
+      type: RollingUpdate
+      rollingUpdate:
+        maxUnavailable: 1
+
+  # Features
+  features:
+    tablets: true  # Enable tablet-based replication

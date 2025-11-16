@@ -1,0 +1,84 @@
+apiVersion: scylla.scylladb.com/v1
+kind: ScyllaCluster
+metadata:
+  name: spot-cluster
+  namespace: scylla
+spec:
+  version: "5.2.0"
+
+  # Datacenter configuration
+  datacenter:
+    name: us-west-2
+    racks:
+      - name: rack-a
+        members: 6  # Larger cluster to handle spot interruptions
+        storage:
+          capacity: 500Gi
+          storageClassName: fast-ssd
+        resources:
+          requests:
+            cpu: "8"
+            memory: "32Gi"
+          limits:
+            cpu: "8"
+            memory: "32Gi"
+
+  # Replication factor (higher for spot instances)
+  replicationFactor: 3
+
+  # Auto-scaling with aggressive scale-up for spot replacements
+  autoscaling:
+    enabled: true
+    minReplicas: 6
+    maxReplicas: 15
+    scaleUp:
+      stabilizationWindowSeconds: 60  # Quick scale-up for spot replacements
+      policies:
+        - type: Pods
+          value: 3  # Add 3 pods quickly
+          periodSeconds: 30
+    scaleDown:
+      stabilizationWindowSeconds: 1800  # Very conservative scale-down (30min)
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 600
+    metrics:
+      - type: Resource
+        resource:
+          name: cpu
+          target:
+            type: Utilization
+            averageUtilization: 60  # Lower threshold for spot instances
+
+  # Spot instance configuration (PRIMARY FEATURE)
+  spotInstances:
+    enabled: true
+    terminationGracePeriodSeconds: 120  # 2 minutes to drain
+    fallbackToOnDemand: true  # Use on-demand if spot unavailable
+
+  # More permissive PDB for spot environments
+  podDisruptionBudget:
+    maxUnavailable: 2  # Allow more disruptions due to spot terminations
+
+  # Observability for monitoring spot terminations
+  observability:
+    prometheus:
+      enabled: true
+      serviceMonitor: true
+    grafana:
+      enabled: true
+      dashboards: true
+
+  # Upgrade policy
+  upgradePolicy:
+    mode: Rolling
+    autoApprove: false
+    podUpdateStrategy:
+      type: RollingUpdate
+      rollingUpdate:
+        maxUnavailable: 1
+
+  # Enable tablets for faster rebalancing after spot terminations
+  features:
+    tablets: true

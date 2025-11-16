@@ -1,0 +1,49 @@
+apiVersion: scylla.scylladb.com/v1
+kind: ScyllaCluster
+metadata:
+  name: basic-cluster
+  namespace: scylla
+spec:
+  version: "5.2.0"
+
+  # Datacenter configuration
+  datacenter:
+    name: dc1
+    racks:
+      - name: rack-a
+        members: 3
+        storage:
+          capacity: 100Gi
+          storageClassName: standard
+        resources:
+          requests:
+            cpu: "4"
+            memory: "16Gi"
+          limits:
+            cpu: "4"
+            memory: "16Gi"
+
+  # Replication factor
+  replicationFactor: 3
+
+  # Basic autoscaling
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 6
+    metrics:
+      - type: Resource
+        resource:
+          name: cpu
+          target:
+            type: Utilization
+            averageUtilization: 80
+
+  # Pod disruption budget
+  podDisruptionBudget:
+    maxUnavailable: 1
+
+  # Upgrade policy
+  upgradePolicy:
+    mode: Rolling
+    autoApprove: false
