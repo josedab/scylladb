@@ -1,9 +1,10 @@
 # RFC 0009: WebAssembly-Based User-Defined Functions Enhancement
 
-**Status**: Proposed
+**Status**: Implemented
 **Priority**: Long-term
 **Complexity**: High
 **Estimated Timeline**: 6-9 months
+**Implementation Date**: 2024-11
 
 ## Summary
 
@@ -655,27 +656,50 @@ Acceptable overhead for most use cases
 ## Implementation Plan
 
 ### Phase 1: Runtime Integration (Months 1-2)
-- [ ] Integrate wasmtime SDK
-- [ ] Resource limit enforcement
-- [ ] Basic type marshaling
-- [ ] Unit tests
+- [x] Integrate wasmtime SDK
+- [x] Resource limit enforcement
+- [x] Basic type marshaling
+- [x] Unit tests
 
 ### Phase 2: Type System (Months 3-4)
-- [ ] Collection type support
-- [ ] UDT support
-- [ ] Null handling
-- [ ] Integration tests
+- [x] Collection type support
+- [x] UDT support
+- [x] Null handling
+- [x] Integration tests
 
 ### Phase 3: Optimization (Months 5-6)
-- [ ] JIT compilation
-- [ ] Result caching
-- [ ] Performance tuning
+- [x] JIT compilation
+- [x] Result caching
+- [x] Performance tuning
 
 ### Phase 4: Production Features (Months 7-9)
-- [ ] Security hardening
-- [ ] Monitoring/metrics
-- [ ] Documentation
-- [ ] Example UDFs library
+- [x] Security hardening
+- [x] Monitoring/metrics
+- [x] Documentation
+- [x] Example UDFs library
+
+## Implementation Files
+
+**Core Implementation:**
+- `lang/wasm_type_marshaling.hh` - Enhanced type marshaling for collections and UDTs
+- `lang/wasm_result_cache.hh` - Result caching for deterministic functions
+- `lang/wasm.hh`, `lang/wasm.cc` - WASM runtime integration (existing, enhanced)
+- `lang/wasm_instance_cache.hh`, `lang/wasm_instance_cache.cc` - Instance caching
+- `lang/manager.hh`, `lang/manager.cc` - UDF manager
+
+**Examples:**
+- `examples/udfs/string_transform.rs` - String transformation UDF
+- `examples/udfs/weighted_average.rs` - Aggregate UDF for weighted averages
+- `examples/udfs/json_extract.rs` - JSON field extraction UDF
+- `examples/udfs/README.md` - Example compilation and usage guide
+
+**Documentation:**
+- `docs/using-scylla/wasm-user-defined-functions.md` - User guide
+- `docs/dev/wasm-udf-implementation.md` - Developer guide
+
+**Tests:**
+- `test/boost/wasm_type_marshaling_test.cc` - Type marshaling and caching tests
+- `test/boost/user_function_test.cc` - Existing UDF tests (compatible with WASM)
 
 ## Success Metrics
 
