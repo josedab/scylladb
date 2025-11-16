@@ -287,6 +287,17 @@ public:
     named_value<uint32_t> tombstone_failure_threshold;
     named_value<uint64_t> query_tombstone_page_limit;
     named_value<uint64_t> query_page_size_in_bytes;
+    // Query optimization (RFC 0010)
+    named_value<bool> query_optimization_enabled;
+    named_value<bool> query_statistics_enabled;
+    named_value<bool> query_statistics_auto_update;
+    named_value<uint32_t> query_statistics_update_interval_hours;
+    named_value<uint32_t> query_statistics_sample_size;
+    named_value<bool> cost_based_optimization_enabled;
+    named_value<bool> join_reordering_enabled;
+    named_value<bool> index_selection_enabled;
+    named_value<bool> adaptive_execution_enabled;
+    named_value<double> adaptive_execution_reoptimize_threshold;
     named_value<uint32_t> group0_tombstone_gc_refresh_interval_in_ms;
     named_value<uint32_t> range_request_timeout_in_ms;
     named_value<uint32_t> read_request_timeout_in_ms;

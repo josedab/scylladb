@@ -181,6 +181,8 @@ target_sources(scylla-main
     query/query.cc
     query_ranges_to_vnodes.cc
     query/query-result-set.cc
+    query/cost_model.cc
+    query/statistics_collector.cc
     tombstone_gc_options.cc
     tombstone_gc.cc
     reader_concurrency_semaphore.cc

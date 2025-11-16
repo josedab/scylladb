@@ -987,6 +987,29 @@ db::config::config(std::shared_ptr<db::extensions> exts)
     , query_page_size_in_bytes(this, "query_page_size_in_bytes", liveness::LiveUpdate, value_status::Used, 1 << 20,
         "The size of pages in bytes, after a page accumulates this much data, the page is cut and sent to the client."
         " Setting a too large value increases the risk of OOM.")
+    /**
+     * @Group Query Optimization (RFC 0010)
+     */
+    , query_optimization_enabled(this, "query_optimization_enabled", liveness::LiveUpdate, value_status::Used, false,
+        "Enable cost-based query optimization for improved query performance.")
+    , query_statistics_enabled(this, "query_statistics_enabled", liveness::LiveUpdate, value_status::Used, false,
+        "Enable collection of table and column statistics for query optimization.")
+    , query_statistics_auto_update(this, "query_statistics_auto_update", liveness::LiveUpdate, value_status::Used, false,
+        "Automatically update statistics at regular intervals.")
+    , query_statistics_update_interval_hours(this, "query_statistics_update_interval_hours", liveness::LiveUpdate, value_status::Used, 24,
+        "Interval in hours between automatic statistics updates.")
+    , query_statistics_sample_size(this, "query_statistics_sample_size", liveness::LiveUpdate, value_status::Used, 100000,
+        "Number of rows to sample when collecting statistics.")
+    , cost_based_optimization_enabled(this, "cost_based_optimization_enabled", liveness::LiveUpdate, value_status::Used, false,
+        "Enable cost-based query plan selection using collected statistics.")
+    , join_reordering_enabled(this, "join_reordering_enabled", liveness::LiveUpdate, value_status::Used, false,
+        "Enable automatic join order optimization based on cost estimates.")
+    , index_selection_enabled(this, "index_selection_enabled", liveness::LiveUpdate, value_status::Used, false,
+        "Enable automatic index selection based on cost estimates.")
+    , adaptive_execution_enabled(this, "adaptive_execution_enabled", liveness::LiveUpdate, value_status::Used, false,
+        "Enable adaptive query execution with runtime statistics and plan re-optimization.")
+    , adaptive_execution_reoptimize_threshold(this, "adaptive_execution_reoptimize_threshold", liveness::LiveUpdate, value_status::Used, 2.0,
+        "Re-optimize query plan if actual cardinality differs from estimate by this factor.")
     , group0_tombstone_gc_refresh_interval_in_ms(this, "group0_tombstone_gc_refresh_interval_in_ms", value_status::Used,
               std::chrono::duration_cast<std::chrono::milliseconds>(60min).count(),
               "The interval in milliseconds at which we update the time point for safe tombstone expiration in group0 tables.")
