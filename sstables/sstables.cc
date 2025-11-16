@@ -198,6 +198,7 @@ const std::unordered_map<sstable_version_types, sstring, enum_hash<sstable_versi
     { sstable_version_types::md , "md" },
     { sstable_version_types::me , "me" },
     { sstable_version_types::ms , "ms" },
+    { sstable_version_types::cn , "cn" },
 };
 
 const std::unordered_map<sstable_format_types, sstring, enum_hash<sstable_format_types>> format_string = {

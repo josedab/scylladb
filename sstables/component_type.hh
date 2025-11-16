@@ -30,6 +30,9 @@ enum class component_type {
     Rows,
     Partitions,
     TemporaryHashes,
+    ColumnData,
+    ColumnIndex,
+    ColumnMetadata,
     Unknown,
 };
 
@@ -82,6 +85,12 @@ struct fmt::formatter<sstables::component_type> : fmt::formatter<string_view> {
             return formatter<string_view>::format("Rows", ctx);
         case TemporaryHashes:
             return formatter<string_view>::format("TemporaryHashes", ctx);
+        case ColumnData:
+            return formatter<string_view>::format("ColumnData", ctx);
+        case ColumnIndex:
+            return formatter<string_view>::format("ColumnIndex", ctx);
+        case ColumnMetadata:
+            return formatter<string_view>::format("ColumnMetadata", ctx);
         case Unknown:
             return formatter<string_view>::format("Unknown", ctx);
         }
