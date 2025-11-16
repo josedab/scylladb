@@ -1,0 +1,293 @@
+# ScyllaDB Point-in-Time Recovery (PITR) Configuration Example
+# This file demonstrates the configuration options for advanced backup and PITR features
+# as described in RFC 0011: Advanced Backup and Point-in-Time Recovery
+
+# ==============================================================================
+# BACKUP CONFIGURATION
+# ==============================================================================
+
+backup:
+  # Enable backup system
+  enabled: true
+
+  # ------------------------------------------------------------------------------
+  # CONTINUOUS BACKUP
+  # ------------------------------------------------------------------------------
+  continuous:
+    enabled: true
+
+    # Commitlog Archival
+    # Archives closed commitlog segments to cloud storage for PITR
+    commitlog_archival:
+      enabled: true
+
+      # S3 configuration
+      destination: s3://my-backup-bucket/scylladb/commitlog/
+
+      # Compression (lz4, snappy, zstd, none)
+      compression: lz4
+
+      # Encryption at rest
+      encryption: true
+
+      # Archive segments immediately after rotation
+      archive_on_rotation: true
+
+    # SSTable Incremental Backup
+    # Performs incremental backups of SSTables with content deduplication
+    sstable_backup:
+      enabled: true
+
+      # S3 configuration
+      destination: s3://my-backup-bucket/scylladb/sstables/
+
+      # Backup schedule (cron expression)
+      # This example runs hourly backups
+      schedule: "0 * * * *"
+
+      # Use incremental backup with deduplication
+      incremental: true
+
+      # Parallel upload threads
+      parallel_uploads: 4
+
+      # Compression for SSTable uploads
+      compression: lz4
+
+      # Encryption for SSTable uploads
+      encryption: true
+
+  # ------------------------------------------------------------------------------
+  # POINT-IN-TIME RECOVERY (PITR)
+  # ------------------------------------------------------------------------------
+  pitr:
+    enabled: true
+
+    # How far back PITR is available (in days)
+    retention_days: 7
+
+    # Automatic cleanup of old backups
+    auto_cleanup: true
+
+    # Cleanup schedule (cron expression) - daily at 3 AM
+    cleanup_schedule: "0 3 * * *"
+
+  # ------------------------------------------------------------------------------
+  # CROSS-CLUSTER ASYNC REPLICATION
+  # ------------------------------------------------------------------------------
+  async_replication:
+    enabled: false
+
+    # Replication lag tolerance (in seconds)
+    # If lag exceeds this, warnings will be generated
+    lag_tolerance_seconds: 300  # 5 minutes
+
+    # Target clusters for replication
+    targets:
+      # Disaster recovery cluster in different region
+      - cluster_name: dr-cluster-us-west
+        contact_points:
+          - 10.1.0.1
+          - 10.1.0.2
+          - 10.1.0.3
+        username: replicator
+        password: ${DR_CLUSTER_PASSWORD}
+
+      # Secondary DR cluster in another region
+      - cluster_name: dr-cluster-eu-west
+        contact_points:
+          - 10.2.0.1
+          - 10.2.0.2
+          - 10.2.0.3
+        username: replicator
+        password: ${DR_CLUSTER_EU_PASSWORD}
+
+    # Health check interval (in seconds)
+    health_check_interval: 60
+
+    # Replication batch size
+    batch_size: 1000
+
+    # Conflict resolution strategy (last_write_wins, first_write_wins)
+    conflict_resolution: last_write_wins
+
+# ==============================================================================
+# CLOUD STORAGE CONFIGURATION
+# ==============================================================================
+
+# S3-compatible storage configuration
+object_storage:
+  # Provider (s3, gcs, azure)
+  provider: s3
+
+  # S3 configuration
+  s3:
+    # Endpoint (leave empty for AWS S3)
+    endpoint: ""
+
+    # Region
+    region: us-east-1
+
+    # Access credentials (use environment variables in production)
+    access_key_id: ${AWS_ACCESS_KEY_ID}
+    secret_access_key: ${AWS_SECRET_ACCESS_KEY}
+
+    # Use server-side encryption
+    server_side_encryption: true
+
+    # Storage class (STANDARD, INTELLIGENT_TIERING, GLACIER, etc.)
+    storage_class: INTELLIGENT_TIERING
+
+    # Connection pool size
+    max_connections: 50
+
+    # Request timeout (in milliseconds)
+    timeout_ms: 30000
+
+# ==============================================================================
+# EXAMPLE USAGE SCENARIOS
+# ==============================================================================
+
+# SCENARIO 1: Enable continuous backup with daily PITR for 7 days
+# ---------------------------------------------------------------
+# Suitable for: Production databases requiring fast recovery from accidental
+#               data deletion or corruption
+#
+# Configuration:
+#   - commitlog_archival: enabled
+#   - sstable_backup: hourly
+#   - pitr.retention_days: 7
+#
+# RPO: ~5 minutes (commitlog archival frequency)
+# RTO: 15-60 minutes (depending on data size)
+#
+# Storage cost estimate (1TB database):
+#   - Initial full backup: 1TB
+#   - Daily incremental: ~10GB (1% change rate)
+#   - Commitlog: ~5GB/day
+#   - 7-day total: ~1.1TB
+
+# SCENARIO 2: Enable DR with cross-cluster replication
+# -----------------------------------------------------
+# Suitable for: Mission-critical databases requiring high availability
+#               and automatic failover
+#
+# Configuration:
+#   - async_replication: enabled
+#   - lag_tolerance_seconds: 300
+#   - Multiple DR clusters in different regions
+#
+# RPO: <5 minutes (replication lag)
+# RTO: <5 minutes (automatic failover)
+#
+# Network cost: Continuous data transfer to DR regions
+
+# SCENARIO 3: Compliance-focused backup with long retention
+# ---------------------------------------------------------
+# Suitable for: Financial services, healthcare with regulatory requirements
+#
+# Configuration:
+#   - pitr.retention_days: 2555 (7 years)
+#   - object_storage.storage_class: GLACIER
+#   - Incremental backups to minimize storage
+#
+# RPO: <1 hour
+# RTO: Several hours (Glacier retrieval time)
+#
+# Storage cost: Optimized with Glacier pricing
+
+# ==============================================================================
+# MONITORING AND METRICS
+# ==============================================================================
+
+# Prometheus metrics exposed for PITR:
+# - scylla_pitr_commitlog_segments_archived_total
+# - scylla_pitr_commitlog_archive_lag_seconds
+# - scylla_pitr_sstable_backups_total
+# - scylla_pitr_backup_size_bytes
+# - scylla_pitr_restore_duration_seconds
+# - scylla_replication_lag_seconds
+# - scylla_replication_mutations_total
+# - scylla_replication_errors_total
+
+# ==============================================================================
+# PERFORMANCE TUNING
+# ==============================================================================
+
+# Tips for minimizing backup overhead:
+#
+# 1. Commitlog archival:
+#    - Archive segments asynchronously after rotation
+#    - Use compression to reduce network bandwidth
+#    - Expected overhead: <5% write throughput
+#
+# 2. SSTable backup:
+#    - Schedule during low-traffic periods
+#    - Use incremental mode with deduplication
+#    - Tune parallel_uploads based on network capacity
+#    - Expected overhead: Minimal (background process)
+#
+# 3. Replication:
+#    - Monitor replication lag and adjust batch_size
+#    - Use dedicated network path for replication traffic
+#    - Expected overhead: <10% additional I/O
+
+# ==============================================================================
+# SECURITY CONSIDERATIONS
+# ==============================================================================
+
+# 1. Encryption:
+#    - Enable encryption for all backup uploads
+#    - Use KMS for key management in production
+#    - Encrypt commitlog archives and SSTable backups
+#
+# 2. Access Control:
+#    - Use IAM roles with least-privilege access
+#    - Rotate credentials regularly
+#    - Store credentials in environment variables or secrets manager
+#
+# 3. Network Security:
+#    - Use VPC endpoints for S3 access
+#    - Enable SSL/TLS for replication connections
+#    - Implement network segregation for DR traffic
+
+# ==============================================================================
+# RESTORE PROCEDURES
+# ==============================================================================
+
+# To restore to a specific point in time:
+#
+# 1. Using CQL:
+#    RESTORE DATABASE TO TIMESTAMP '2025-01-15 14:35:21';
+#
+# 2. Using nodetool:
+#    nodetool pitr restore --timestamp "2025-01-15 14:35:21"
+#
+# 3. Using REST API:
+#    POST /pitr/restore
+#    {
+#      "target_time": "2025-01-15T14:35:21Z",
+#      "keyspace": "optional",
+#      "table": "optional"
+#    }
+
+# ==============================================================================
+# TROUBLESHOOTING
+# ==============================================================================
+
+# Common issues and solutions:
+#
+# 1. High replication lag:
+#    - Check network connectivity to DR clusters
+#    - Increase batch_size for better throughput
+#    - Monitor replication_errors_total metric
+#
+# 2. Backup failures:
+#    - Verify cloud storage credentials
+#    - Check IAM permissions
+#    - Review logs: /var/log/scylla/scylla.log
+#
+# 3. PITR validation failures:
+#    - Ensure retention period covers target time
+#    - Check commitlog segment availability
+#    - Verify snapshot exists before target time
