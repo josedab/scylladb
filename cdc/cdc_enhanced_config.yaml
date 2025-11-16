@@ -1,0 +1,118 @@
+# Enhanced CDC Configuration Options
+# This file documents the configuration options for CDC exactly-once semantics,
+# transactional CDC, and schema evolution features as defined in RFC 0012.
+#
+# To enable these features, add the following configuration to your scylla.yaml file:
+
+# CDC enhanced features configuration
+cdc:
+  # Exactly-once semantics configuration
+  exactly_once:
+    # Enable exactly-once delivery semantics for CDC
+    # When enabled, CDC entries are deduplicated using a system table
+    # Default: false (for backward compatibility)
+    enabled: false
+
+    # Deduplication window in days
+    # How long to keep deduplication entries before expiring them via TTL
+    # Longer windows provide better duplicate detection but use more storage
+    # Default: 7 days
+    deduplication_window_days: 7
+
+    # Consistency level for deduplication checks
+    # Options: LOCAL_QUORUM, QUORUM, LOCAL_ONE, ONE
+    # Higher consistency levels provide stronger guarantees but may impact performance
+    # Default: LOCAL_QUORUM
+    dedup_consistency_level: LOCAL_QUORUM
+
+    # Enable global sequence numbers (requires Raft coordination)
+    # When enabled, provides cluster-wide ordering of CDC entries
+    # Default: false (uses partition-level sequences only)
+    global_sequences: false
+
+  # Transactional CDC configuration
+  transactional:
+    # Enable transactional CDC writes
+    # When enabled, multiple CDC entries from a transaction are grouped together
+    # Default: false (for backward compatibility)
+    enabled: false
+
+    # Include transaction BEGIN/COMMIT/ABORT markers in CDC log
+    # Allows consumers to identify transaction boundaries
+    # Default: true (if transactional CDC is enabled)
+    batch_markers: true
+
+    # Maximum number of mutations per transaction
+    # Protects against very large transactions
+    # Default: 1000
+    max_mutations_per_transaction: 1000
+
+  # Schema evolution support configuration
+  schema_tracking:
+    # Enable schema version tracking in CDC logs
+    # When enabled, CDC entries include the schema version UUID
+    # Default: false (for backward compatibility)
+    enabled: false
+
+    # Include full schema version in each CDC log entry
+    # If false, only includes schema version UUID (more compact)
+    # Default: true (if schema_tracking is enabled)
+    include_version_in_log: true
+
+    # Warn when backward-incompatible schema changes are detected
+    # Helps prevent consumer breakage
+    # Default: true
+    warn_on_incompatible_changes: true
+
+    # Store schema change history
+    # Maintains a history of schema changes for debugging
+    # Default: true
+    store_change_history: true
+
+    # Schema history retention days
+    # How long to keep schema change history
+    # Default: 30 days
+    history_retention_days: 30
+
+# Performance tuning options
+cdc_performance:
+  # Deduplication cache size (in entries)
+  # Larger caches reduce database queries but use more memory
+  # Default: 10000
+  dedup_cache_size: 10000
+
+  # Deduplication cache TTL (in seconds)
+  # How long to keep entries in the in-memory cache
+  # Default: 300 (5 minutes)
+  dedup_cache_ttl_seconds: 300
+
+  # Schema version cache size (in versions)
+  # Default: 100
+  schema_version_cache_size: 100
+
+# Example full configuration (all features enabled)
+# Uncomment and customize as needed:
+#
+# cdc:
+#   exactly_once:
+#     enabled: true
+#     deduplication_window_days: 14
+#     dedup_consistency_level: LOCAL_QUORUM
+#     global_sequences: false
+#
+#   transactional:
+#     enabled: true
+#     batch_markers: true
+#     max_mutations_per_transaction: 1000
+#
+#   schema_tracking:
+#     enabled: true
+#     include_version_in_log: true
+#     warn_on_incompatible_changes: true
+#     store_change_history: true
+#     history_retention_days: 30
+#
+# cdc_performance:
+#   dedup_cache_size: 10000
+#   dedup_cache_ttl_seconds: 300
+#   schema_version_cache_size: 100
