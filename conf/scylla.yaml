@@ -904,5 +904,57 @@ rf_rack_valid_keyspaces: false
 # Converted to disk bytes: 1875 * 1000 / 1024 = 1831 MB/s (disk wise)
 # 75% of disk bytes is: 0.75 * 1831 = 1373 megabytes/s
 # stream_io_throughput_mb_per_sec: 1373
-# 
+#
+
+#
+# OpenTelemetry Distributed Tracing
+#
+# OpenTelemetry configuration for distributed tracing across ScyllaDB operations.
+# When enabled, provides end-to-end request tracking from coordinator through replicas,
+# detailed query performance analysis, and integration with modern observability platforms
+# (Jaeger, Grafana Tempo, Zipkin).
+#
+# opentelemetry:
+#   # Enable or disable OpenTelemetry tracing
+#   enabled: false
+#
+#   # Service identification
+#   service_name: "scylladb"
+#   service_namespace: "production"
+#   service_instance_id: "${HOSTNAME}"
+#
+#   # OTLP Exporter configuration
+#   exporter:
+#     # Protocol: "grpc" or "http"
+#     protocol: "grpc"
+#     # Endpoint for the OpenTelemetry Collector
+#     endpoint: "otel-collector:4317"
+#
+#     # Optional: Headers for authentication
+#     # headers:
+#     #   authorization: "Bearer ${OTEL_API_KEY}"
+#
+#     # Batch settings
+#     max_queue_size: 2048
+#     max_export_batch_size: 512
+#     schedule_delay_millis: 5000
+#
+#   # Sampling configuration
+#   sampler:
+#     # Sampling ratio (0.0 to 1.0). Default: 0.01 (1%)
+#     # For production: 0.001-0.01 (0.1%-1%)
+#     # For testing: 1.0 (100%)
+#     ratio: 0.01
+#
+#   # Resource attributes (added to all spans)
+#   # resource_attributes:
+#   #   deployment.environment: "production"
+#   #   scylla.cluster_name: "${CLUSTER_NAME}"
+#   #   scylla.datacenter: "${DC_NAME}"
+#   #   scylla.rack: "${RACK_NAME}"
+#
+#   # Performance tuning
+#   max_attributes_per_span: 128
+#   max_events_per_span: 128
+#   max_links_per_span: 128
 

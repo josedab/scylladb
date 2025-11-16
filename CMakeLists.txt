@@ -157,6 +157,18 @@ find_package(yaml-cpp REQUIRED)
 find_package(zstd REQUIRED)
 find_package(lz4 REQUIRED)
 
+# OpenTelemetry is optional for distributed tracing
+option(SCYLLA_ENABLE_OPENTELEMETRY "Enable OpenTelemetry distributed tracing support" OFF)
+if(SCYLLA_ENABLE_OPENTELEMETRY)
+    find_package(OpenTelemetry)
+    if(OpenTelemetry_FOUND)
+        message(STATUS "OpenTelemetry found - distributed tracing enabled")
+        add_compile_definitions(SCYLLA_ENABLE_OTEL=1)
+    else()
+        message(WARNING "OpenTelemetry requested but not found - distributed tracing disabled")
+    endif()
+endif()
+
 set(scylla_gen_build_dir "${CMAKE_BINARY_DIR}/gen")
 file(MAKE_DIRECTORY "${scylla_gen_build_dir}")
 

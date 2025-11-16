@@ -6,7 +6,9 @@ target_sources(scylla_tracing
     tracing.cc
     trace_keyspace_helper.cc
     trace_state.cc
-    traced_file.cc)
+    traced_file.cc
+    otel_tracer.cc
+    otel_span.cc)
 target_include_directories(scylla_tracing
   PUBLIC
     ${CMAKE_SOURCE_DIR})
@@ -17,6 +19,20 @@ target_link_libraries(scylla_tracing
   PRIVATE
     service
     scylla-main)
+
+# Link OpenTelemetry libraries if available
+if(TARGET OpenTelemetry::sdk)
+  target_link_libraries(scylla_tracing
+    PRIVATE
+      OpenTelemetry::api
+      OpenTelemetry::sdk)
+  if(TARGET OpenTelemetry::exporter_otlp_grpc)
+    target_link_libraries(scylla_tracing PRIVATE OpenTelemetry::exporter_otlp_grpc)
+  endif()
+  if(TARGET OpenTelemetry::exporter_otlp_http)
+    target_link_libraries(scylla_tracing PRIVATE OpenTelemetry::exporter_otlp_http)
+  endif()
+endif()
 
 add_whole_archive(tracing scylla_tracing)
 

@@ -11,6 +11,7 @@
 #include <seastar/core/coroutine.hh>
 #include "tracing/tracing.hh"
 #include "tracing/trace_state.hh"
+#include "tracing/otel_tracer.hh"
 #include "utils/class_registrator.hh"
 #include "utils/UUID_gen.hh"
 
@@ -193,6 +194,33 @@ one_session_records::one_session_records(trace_type type, std::chrono::seconds s
     , parent_id(parent_id_)
     , my_span_id(span_id::make_span_id())
 {
+}
+
+future<> tracing::init_opentelemetry(const otel_config& config) {
+    if (!config.enabled) {
+        tracing_logger.info("OpenTelemetry tracing is disabled in configuration");
+        _otel_enabled = false;
+        return make_ready_future<>();
+    }
+
+    try {
+        tracing_logger.info("Initializing OpenTelemetry tracing");
+        _otel_tracer = std::make_unique<otel_tracer_provider>(config);
+        co_await _otel_tracer->start();
+
+        if (_otel_tracer->is_enabled()) {
+            _otel_enabled = true;
+            // Set the global tracer provider for this shard
+            set_global_otel_tracer(std::make_unique<otel_tracer_provider>(config));
+            tracing_logger.info("OpenTelemetry tracing initialized successfully");
+        } else {
+            tracing_logger.warn("OpenTelemetry tracer failed to initialize");
+            _otel_enabled = false;
+        }
+    } catch (const std::exception& e) {
+        tracing_logger.error("Failed to initialize OpenTelemetry: {}", e.what());
+        _otel_enabled = false;
+    }
 }
 
 }

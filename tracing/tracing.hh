@@ -21,6 +21,12 @@
 #include "utils/log.hh"
 #include "seastarx.hh"
 
+// Forward declaration for OTel tracer provider
+namespace tracing {
+class otel_tracer_provider;
+struct otel_config;
+}
+
 namespace service {
 class migration_manager;
 }
@@ -390,6 +396,10 @@ private:
     std::chrono::microseconds _slow_query_duration_threshold;
     std::chrono::seconds _slow_query_record_ttl;
 
+    // OpenTelemetry integration
+    std::unique_ptr<otel_tracer_provider> _otel_tracer;
+    bool _otel_enabled = false;
+
 public:
     uint64_t get_next_rand_uint64() {
         return _gen();
@@ -628,6 +638,32 @@ public:
 
     std::chrono::seconds slow_query_record_ttl() const {
         return _slow_query_record_ttl;
+    }
+
+    /**
+     * Initialize OpenTelemetry tracing
+     *
+     * @param config OpenTelemetry configuration
+     * @return future that resolves when initialization is complete
+     */
+    future<> init_opentelemetry(const otel_config& config);
+
+    /**
+     * Check if OpenTelemetry is enabled
+     *
+     * @return true if enabled, false otherwise
+     */
+    bool opentelemetry_enabled() const {
+        return _otel_enabled;
+    }
+
+    /**
+     * Get the OpenTelemetry tracer provider
+     *
+     * @return Reference to the OTel tracer provider
+     */
+    otel_tracer_provider* get_otel_tracer() {
+        return _otel_tracer.get();
     }
 
 private:

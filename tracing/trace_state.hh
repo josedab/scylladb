@@ -14,6 +14,7 @@
 #include <seastar/core/weak_ptr.hh>
 #include <seastar/core/checked_ptr.hh>
 #include "tracing/tracing.hh"
+#include "tracing/otel_span.hh"
 #include "gms/inet_address.hh"
 #include "auth/authenticated_user.hh"
 #include "db/consistency_level_type.hh"
@@ -71,6 +72,10 @@ private:
     std::optional<uint64_t> _supplied_start_ts_us; // Parent's `_start`, as microseconds from POSIX epoch.
     std::chrono::microseconds _slow_query_threshold;
     state _state = state::inactive;
+
+    // OpenTelemetry integration
+    std::optional<scoped_span> _otel_span;
+    std::optional<otel_span_context> _otel_parent_ctx;
 
     struct params_values;
     struct params_values_deleter {
@@ -211,6 +216,33 @@ public:
 
     uint64_t events_size() const {
         return _records->events_recs.size();
+    }
+
+    /**
+     * @brief Get the OpenTelemetry span for this trace session
+     *
+     * @return Optional reference to the OTel span
+     */
+    std::optional<scoped_span>& otel_span() {
+        return _otel_span;
+    }
+
+    /**
+     * @brief Get the OpenTelemetry parent context
+     *
+     * @return Optional OTel parent context
+     */
+    const std::optional<otel_span_context>& otel_parent_context() const {
+        return _otel_parent_ctx;
+    }
+
+    /**
+     * @brief Set the OpenTelemetry parent context
+     *
+     * @param ctx Parent span context
+     */
+    void set_otel_parent_context(otel_span_context ctx) {
+        _otel_parent_ctx = std::move(ctx);
     }
 
 private:
