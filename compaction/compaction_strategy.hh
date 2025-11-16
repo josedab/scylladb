@@ -75,6 +75,8 @@ public:
             return "InMemoryCompactionStrategy";
         case compaction_strategy_type::incremental:
             return "IncrementalCompactionStrategy";
+        case compaction_strategy_type::adaptive:
+            return "AdaptiveCompactionStrategy";
         default:
             throw std::runtime_error("Invalid Compaction Strategy");
         }
@@ -95,6 +97,8 @@ public:
             return compaction_strategy_type::in_memory;
         } else if (short_name == "IncrementalCompactionStrategy") {
             return compaction_strategy_type::incremental;
+        } else if (short_name == "AdaptiveCompactionStrategy") {
+            return compaction_strategy_type::adaptive;
         } else {
             throw exceptions::configuration_exception(format("Unable to find compaction strategy class '{}'", name));
         }

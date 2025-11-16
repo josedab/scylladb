@@ -1,6 +1,8 @@
 add_library(compaction STATIC)
 target_sources(compaction
   PRIVATE
+    adaptive_compaction_strategy.cc
+    adaptive_strategy_selector.cc
     compaction.cc
     compaction_manager.cc
     compaction_strategy.cc
@@ -9,7 +11,9 @@ target_sources(compaction
     leveled_compaction_strategy.cc
     size_tiered_compaction_strategy.cc
     task_manager_module.cc
-    time_window_compaction_strategy.cc)
+    time_window_compaction_strategy.cc
+    workload_characterizer.cc
+    workload_predictor.cc)
 target_include_directories(compaction
   PUBLIC
     ${CMAKE_SOURCE_DIR})
