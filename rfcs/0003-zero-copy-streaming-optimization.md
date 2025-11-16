@@ -1,6 +1,6 @@
 # RFC 0003: Zero-Copy Streaming and Reduced Serialization Overhead
 
-**Status**: Proposed
+**Status**: In Progress
 **Priority**: High
 **Complexity**: High
 **Estimated Timeline**: 8-10 months
@@ -800,31 +800,31 @@ Integrate Data Plane Development Kit for user-space networking.
 ## Implementation Plan
 
 ### Phase 1: Columnar Wire Format (Months 1-2)
-- [ ] Design columnar batch format
-- [ ] Implement serializer/deserializer
-- [ ] Add compression support
+- [x] Design columnar batch format
+- [x] Implement serializer/deserializer
+- [x] Add compression support
 - [ ] Benchmark vs. current format
-- [ ] Unit tests
+- [x] Unit tests
 
 ### Phase 2: sendfile/splice Integration (Months 3-4)
-- [ ] Abstract streaming transport layer
-- [ ] Implement sendfile-based sender
-- [ ] Implement splice-based sender
-- [ ] Platform detection and fallback
+- [x] Abstract streaming transport layer
+- [x] Implement sendfile-based sender
+- [x] Implement splice-based sender
+- [x] Platform detection and fallback
 - [ ] Integration tests
 
 ### Phase 3: io_uring Support (Months 5-6)
-- [ ] io_uring operation implementations
-- [ ] Batch submission optimization
-- [ ] Completion handling
+- [x] io_uring operation implementations
+- [x] Batch submission optimization
+- [x] Completion handling
 - [ ] Performance benchmarking
-- [ ] Linux kernel version detection
+- [x] Linux kernel version detection
 
 ### Phase 4: RDMA Support (Months 7-8)
-- [ ] RDMA transport implementation
-- [ ] Memory registration optimization
-- [ ] Connection management
-- [ ] RDMA-specific error handling
+- [x] RDMA transport implementation
+- [x] Memory registration optimization
+- [x] Connection management
+- [x] RDMA-specific error handling
 - [ ] Testing on RDMA hardware
 
 ### Phase 5: Production Readiness (Months 9-10)

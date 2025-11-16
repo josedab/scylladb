@@ -16,7 +16,13 @@ target_sources(streaming
     stream_task.cc
     stream_blob.cc
     stream_transfer_task.cc
-    table_check.cc)
+    table_check.cc
+    columnar_wire_format.cc
+    zero_copy_stream_sender.cc
+    zero_copy_stream_receiver.cc
+    io_uring_stream.cc
+    rdma_stream_transport.cc
+    zero_copy_integration.cc)
 target_include_directories(streaming
   PUBLIC
     ${CMAKE_SOURCE_DIR})

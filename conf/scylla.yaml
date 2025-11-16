@@ -904,5 +904,50 @@ rf_rack_valid_keyspaces: false
 # Converted to disk bytes: 1875 * 1000 / 1024 = 1831 MB/s (disk wise)
 # 75% of disk bytes is: 0.75 * 1831 = 1373 megabytes/s
 # stream_io_throughput_mb_per_sec: 1373
-# 
+#
+
+# Zero-copy streaming optimizations (RFC 0003)
+# Enable kernel-level zero-copy mechanisms for streaming operations
+# (repair, bootstrap, decommission) to achieve 2-3x throughput improvement
+# with 50% CPU reduction.
+#
+# zero_copy_streaming:
+#   # Enable/disable zero-copy streaming globally
+#   enabled: true
+#
+#   # Use sendfile/splice for SSTable streaming (Linux-specific)
+#   # Transfers data directly from file to socket without userspace copies
+#   use_sendfile: true
+#
+#   # Use io_uring for batched async I/O (Linux 5.1+)
+#   # Reduces syscall overhead and improves throughput
+#   use_io_uring: true
+#   io_uring_queue_depth: 128
+#
+#   # RDMA configuration (requires RDMA-capable network hardware)
+#   # Provides up to 10x throughput on InfiniBand/RoCE networks
+#   rdma:
+#     enabled: false  # Enable on RDMA networks
+#     device: "mlx5_0"  # InfiniBand device name
+#     port: 1
+#     max_send_wr: 512  # Maximum send work requests
+#     max_recv_wr: 512  # Maximum receive work requests
+#
+#   # Chunk size for streaming (in KB)
+#   # Larger chunks reduce overhead but increase memory usage
+#   chunk_size_kb: 1024  # 1MB chunks
+#
+#   # Pipelining depth (outstanding chunks)
+#   # Higher values improve throughput but increase memory usage
+#   pipeline_depth: 32
+#
+#   # Use columnar format for multi-row transfers
+#   # Improves compression ratios by grouping similar data
+#   columnar_format: true
+#
+#   # Compression settings for streaming
+#   compression:
+#     enabled: true
+#     algorithm: lz4  # Fast compression (lz4, zstd, snappy)
+#     level: 1        # Low level for speed (1-9)
 
