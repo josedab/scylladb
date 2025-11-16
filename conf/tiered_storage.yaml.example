@@ -1,0 +1,311 @@
+# ScyllaDB Tiered Storage Configuration Example
+#
+# This file demonstrates various configurations for tiered storage with cloud integration.
+# Copy the relevant sections to your scylla.yaml and adjust as needed.
+
+# ============================================================================
+# Basic S3 Configuration with Time-Based Tiering
+# ============================================================================
+# This is the most common configuration: migrate data older than 30 days to S3
+
+tiered_storage:
+  enabled: true
+
+  cloud:
+    provider: s3
+    s3:
+      region: us-east-1
+      bucket: my-scylladb-cold-tier
+      storage_class: GLACIER_IR  # Glacier Instant Retrieval for fast access
+      # Optional: If not using IAM roles
+      # access_key: YOUR_ACCESS_KEY
+      # secret_key: YOUR_SECRET_KEY
+
+  policy:
+    time_based:
+      enabled: true
+      age_threshold_days: 30  # Tier SSTables older than 30 days
+
+  migration:
+    max_concurrent: 2
+    max_bandwidth_mb_s: 100
+
+  cache:
+    enabled: true
+    size_mb: 10240  # 10GB cache for frequently accessed cold data
+    ttl_seconds: 3600
+
+# ============================================================================
+# Aggressive Cost Optimization
+# ============================================================================
+# Tier data very aggressively for maximum cost savings
+
+# tiered_storage:
+#   enabled: true
+#
+#   cloud:
+#     provider: s3
+#     s3:
+#       region: us-east-1
+#       bucket: my-scylladb-archive
+#       storage_class: DEEP_ARCHIVE  # Lowest cost, hours to retrieve
+#
+#   policy:
+#     time_based:
+#       enabled: true
+#       age_threshold_days: 7  # Tier after just 7 days
+#
+#   migration:
+#     max_concurrent: 4
+#     max_bandwidth_mb_s: 200  # Faster migrations
+#
+#   cache:
+#     enabled: true
+#     size_mb: 20480  # 20GB cache
+#     ttl_seconds: 7200
+
+# ============================================================================
+# Multi-Policy Configuration
+# ============================================================================
+# Combine time, size, and access frequency policies
+
+# tiered_storage:
+#   enabled: true
+#
+#   cloud:
+#     provider: s3
+#     s3:
+#       region: us-west-2
+#       bucket: my-scylladb-tiered
+#       storage_class: INTELLIGENT_TIERING
+#
+#   policy:
+#     time_based:
+#       enabled: true
+#       age_threshold_days: 60
+#
+#     access_frequency:
+#       enabled: true
+#       reads_per_day_threshold: 0.1  # Less than 0.1 reads/day
+#
+#     size_based:
+#       enabled: true
+#       min_size_mb: 2048  # Only tier SSTables >= 2GB
+#
+#     # All policies must agree (AND logic)
+#     # Set to false for OR logic (any policy can trigger tiering)
+#     combine_with_and: true
+#
+#   migration:
+#     max_concurrent: 3
+#     max_bandwidth_mb_s: 150
+#     auto_migration_enabled: true
+#
+#   cache:
+#     enabled: true
+#     size_mb: 15360  # 15GB
+#     ttl_seconds: 3600
+
+# ============================================================================
+# Google Cloud Storage Configuration
+# ============================================================================
+
+# tiered_storage:
+#   enabled: true
+#
+#   cloud:
+#     provider: gcs
+#     gcs:
+#       project_id: my-gcp-project
+#       bucket: scylladb-cold-storage
+#       service_account_key: /etc/scylla/gcs-key.json
+#       storage_class: ARCHIVE  # STANDARD, NEARLINE, COLDLINE, or ARCHIVE
+#       max_concurrent_requests: 100
+#       timeout_ms: 30000
+#
+#   policy:
+#     time_based:
+#       enabled: true
+#       age_threshold_days: 45
+#
+#   migration:
+#     max_concurrent: 2
+#     max_bandwidth_mb_s: 100
+#
+#   cache:
+#     enabled: true
+#     size_mb: 10240
+#     ttl_seconds: 3600
+
+# ============================================================================
+# Azure Blob Storage Configuration
+# ============================================================================
+
+# tiered_storage:
+#   enabled: true
+#
+#   cloud:
+#     provider: azure
+#     azure:
+#       account_name: myscyllastorage
+#       account_key: YOUR_ACCOUNT_KEY_HERE
+#       container_name: scylla-cold-tier
+#       access_tier: Archive  # Hot, Cool, or Archive
+#       endpoint_suffix: core.windows.net
+#       use_https: true
+#
+#   policy:
+#     time_based:
+#       enabled: true
+#       age_threshold_days: 30
+#
+#   migration:
+#     max_concurrent: 2
+#     max_bandwidth_mb_s: 100
+#
+#   cache:
+#     enabled: true
+#     size_mb: 10240
+#     ttl_seconds: 3600
+
+# ============================================================================
+# S3-Compatible Storage (MinIO, Ceph, etc.)
+# ============================================================================
+
+# tiered_storage:
+#   enabled: true
+#
+#   cloud:
+#     provider: s3
+#     s3:
+#       region: us-east-1
+#       bucket: scylla-cold
+#       endpoint: minio.example.com:9000  # Custom endpoint
+#       access_key: YOUR_ACCESS_KEY
+#       secret_key: YOUR_SECRET_KEY
+#       use_https: false  # Set to true if using HTTPS
+#       storage_class: STANDARD
+#
+#   policy:
+#     time_based:
+#       enabled: true
+#       age_threshold_days: 30
+#
+#   migration:
+#     max_concurrent: 2
+#     max_bandwidth_mb_s: 100
+#
+#   cache:
+#     enabled: true
+#     size_mb: 10240
+#     ttl_seconds: 3600
+
+# ============================================================================
+# High-Performance Configuration
+# ============================================================================
+# For workloads that need fast access to cold data
+
+# tiered_storage:
+#   enabled: true
+#
+#   cloud:
+#     provider: s3
+#     s3:
+#       region: us-east-1
+#       bucket: scylla-fast-archive
+#       storage_class: GLACIER_IR  # Instant Retrieval
+#
+#   policy:
+#     time_based:
+#       enabled: true
+#       age_threshold_days: 90  # Keep data hot longer
+#
+#   migration:
+#     max_concurrent: 1  # Limit impact on production
+#     max_bandwidth_mb_s: 50
+#
+#   cache:
+#     enabled: true
+#     size_mb: 51200  # 50GB cache for better hit rate
+#     ttl_seconds: 14400  # 4 hours
+
+# ============================================================================
+# Testing/Development Configuration
+# ============================================================================
+# For testing tiered storage without cloud services
+
+# tiered_storage:
+#   enabled: false  # Disabled by default in dev
+#
+#   # Use local filesystem as "cold tier" for testing
+#   cloud:
+#     provider: s3
+#     s3:
+#       region: local
+#       bucket: test-bucket
+#       endpoint: localhost:9000  # Local MinIO instance
+#       access_key: minioadmin
+#       secret_key: minioadmin
+#       use_https: false
+#
+#   policy:
+#     time_based:
+#       enabled: true
+#       age_threshold_days: 1  # Tier quickly for testing
+#
+#   migration:
+#     max_concurrent: 1
+#     max_bandwidth_mb_s: 10
+#
+#   cache:
+#     enabled: true
+#     size_mb: 1024  # 1GB
+#     ttl_seconds: 300
+
+# ============================================================================
+# Storage Class Reference
+# ============================================================================
+
+# Amazon S3 Storage Classes:
+# - STANDARD: High-frequency access, $0.023/GB/month
+# - INTELLIGENT_TIERING: Auto-tiering, $0.023-0.0125/GB/month
+# - STANDARD_IA: Infrequent access, $0.0125/GB/month
+# - ONEZONE_IA: Single AZ, $0.01/GB/month
+# - GLACIER_IR: Instant retrieval, $0.004/GB/month (recommended)
+# - GLACIER: Flexible retrieval (minutes-hours), $0.0036/GB/month
+# - DEEP_ARCHIVE: Lowest cost (12 hour retrieval), $0.00099/GB/month
+
+# Google Cloud Storage Classes:
+# - STANDARD: High-frequency, $0.020/GB/month
+# - NEARLINE: Monthly access, $0.010/GB/month
+# - COLDLINE: Quarterly access, $0.004/GB/month
+# - ARCHIVE: Annual access, $0.0012/GB/month (recommended)
+
+# Azure Blob Storage Tiers:
+# - Hot: Frequent access, $0.0184/GB/month
+# - Cool: Infrequent access (30+ days), $0.01/GB/month
+# - Archive: Rare access (180+ days), $0.002/GB/month (recommended)
+
+# ============================================================================
+# Performance Notes
+# ============================================================================
+
+# Hot Tier (Local SSD):
+# - Read latency: <1ms P99
+# - Write latency: <5ms P99
+# - No additional costs
+
+# Cold Tier (Cloud Storage):
+# - Glacier IR: ~50-100ms P99 uncached, ~10ms cached
+# - Standard/STANDARD: ~30-50ms P99 uncached
+# - Additional costs: storage + requests + egress
+
+# Cache Recommendations:
+# - Start with 10GB, increase based on hit rate
+# - Target >80% hit rate to minimize cloud costs
+# - Larger cache = lower latency + lower egress costs
+
+# Bandwidth Recommendations:
+# - Start conservative (50-100 MB/s)
+# - Monitor production impact
+# - Increase gradually if needed
